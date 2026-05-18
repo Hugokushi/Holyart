@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Holyart</title>
+    <link rel="stylesheet" href="holyart.css" />
+  </head>
+  <body>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <header>
+      <div class="header-content">
+        <div class="logo-section">
+          <img src="imagens/holyart.jfif" alt="Logo Holyart" class="logo-image" />
+          <div>
+            <h1>Holyart</h1>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 16px;">
+          <nav>
+            <button class="tab-button active" data-page="dashboard">Home</button>
+            <button class="tab-button requires-auth" data-page="andamento">Relatório</button>
+            <button class="tab-button requires-auth" data-page="estoque">Estoque</button>
+          </nav>
+          <button id="loginBtn" class="btn btn-primary btn-small">Login</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="page active" id="dashboard-page">
+        <div class="page-header">
+          <div>
+            <h2>Home</h2>
+          </div>
+        </div>
+
+        <div id="projectGrid" class="project-grid">
+          <div class="empty-state-card">
+            <p>Nenhum produto criado ainda. Comece adicionando um novo produto no Estoque!</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="andamento-page">
+        <div class="page-header">
+          <div>
+            <h2>Relatório</h2>
+          </div>
+        </div>
+
+        <div class="stats-container">
+          <div class="stat-card">
+            <span class="stat-icon">🍹</span>
+            <div>
+              <h3>Qtd de produtos vendidos</h3>
+              <p id="totalProjects" class="stat-number">0</p>
+            </div>
+          </div>
+          <div class="stat-card">
+            <span class="stat-icon">🗑️</span>
+            <div>
+              <h3>Qtd de produtos perdidos</h3>
+              <p id="completedProjects" class="stat-number">0</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="progress-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3>Lista de Produtos</h3>
+            <button id="generatePdfBtn" class="btn btn-primary btn-small">📄 PDF</button>
+          </div>
+          <div id="progressList" class="progress-list">
+            <p class="empty-state">Nenhum produto vendido ou perdido ainda.</p>
+          </div>
+        </div>
+        <div class="progress-card">
+          <div class="card-header-row">
+            <h3>Histórico de PDFs</h3>
+            <div>
+              <button id="togglePdfSelectBtn" class="btn btn-danger btn-small">Excluir</button>
+              <button id="deleteSelectedPdfsBtn" class="btn btn-danger btn-small" style="display:none; margin-left:8px;">🗑️ Excluir selecionados</button>
+            </div>
+          </div>
+          <div id="pdfHistoryList" class="progress-list">
+            <p class="empty-state">Nenhum PDF gerado ainda.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="estoque-page">
+        <div class="page-header">
+          <div>
+            <h2>Estoque</h2>
+          </div>
+          <div class="button-group">
+            <button id="openModalBtn" class="btn btn-primary">+ Novo Produto</button>
+            <button id="generateEstoquePdfBtn" class="btn btn-primary btn-small">📄 PDF</button>
+            <button id="editModeBtn" class="btn btn-danger">🗑️ Excluir</button>
+          </div>
+        </div>
+
+        <div id="estoqueList" class="progress-list">
+          <p class="empty-state">Nenhum produto no estoque. Adicione um novo produto.</p>
+        </div>
+      </section>
+
+    </main>
+
+    <footer>
+      <p>Holyart © 2026 - Hugo Kushi ◤✠◢</p>
+    </footer>
+
+    <div class="modal-overlay hidden" id="modalOverlay">
+      <div class="modal">
+        <header class="modal-header">
+          <h3>Adicionar Novo Produto</h3>
+          <button id="closeModalBtn" class="close-button" type="button">&times;</button>
+        </header>
+
+        <form id="addProjectForm" class="modal-form">
+          <label>
+            Nome do Produto
+            <input type="text" id="projectName" placeholder="Ex: Suco Natural de Laranja" required />
+          </label>
+
+          <label>
+            Quantidade
+            <input type="number" id="projectDate" placeholder="6" min="1" required />
+          </label>
+
+          <label>
+            Valor
+            <input type="number" id="projectPrice" placeholder="Ex: 8.50" min="0" step="0.01" required />
+          </label>
+
+          <label>
+            Imagem do Produto
+            <input type="file" id="drinkImage" accept="image/*" required />
+          </label>
+
+          <div class="image-preview" id="imagePreview">
+            <span>Nenhuma imagem selecionada</span>
+          </div>
+
+          <div class="modal-actions">
+            <button id="cancelModalBtn" class="btn btn-secondary" type="button">Cancelar</button>
+            <button class="btn btn-primary" type="submit">Adicionar Produto</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal-overlay hidden" id="editModalOverlay">
+      <div class="modal">
+        <header class="modal-header">
+          <h3>Editar Produto</h3>
+          <button id="closeEditModalBtn" class="close-button" type="button">&times;</button>
+        </header>
+
+        <div class="edit-modal-body">
+          <div class="edit-actions-row">
+            <button id="deleteSelectedBtn" class="btn btn-danger btn-small">🗑️ Excluir selecionados</button>
+            <p class="edit-info">Marque produtos para excluir</p>
+          </div>
+
+          <div id="editList" class="edit-list">
+            <p class="empty-state">Nenhum produto cadastrado ainda.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay hidden mini-modal-overlay" id="miniModalOverlay">
+      <div class="modal mini-modal">
+        <header class="modal-header">
+          <h3 id="miniModalTitle">Ajustar Contagem</h3>
+          <button id="closeMiniModalBtn" class="close-button" type="button">&times;</button>
+        </header>
+        <div class="modal-form">
+          <p id="miniModalInfo" class="edit-info">Ajuste a quantidade vendida.</p>
+          <div class="mini-counter-row">
+            <span class="mini-counter-label">Quantidade atual:</span>
+            <span id="miniModalCount" class="project-quantity">0</span>
+          </div>
+          <div class="mini-actions-row">
+            <button id="miniModalDecreaseBtn" class="btn btn-danger btn-small" type="button">- Diminuir</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay hidden mini-modal-overlay" id="addStockModalOverlay">
+      <div class="modal mini-modal">
+        <header class="modal-header">
+          <h3>Adicionar ao Estoque</h3>
+          <button id="closeAddStockModalBtn" class="close-button" type="button">&times;</button>
+        </header>
+        <div class="modal-form">
+          <label>
+            Quantidade a adicionar
+            <input type="number" id="addStockInput" min="1" value="1" required />
+          </label>
+          <div class="modal-actions">
+            <button id="cancelAddStockBtn" class="btn btn-secondary" type="button">Cancelar</button>
+            <button id="confirmAddStockBtn" class="btn btn-primary" type="button">Confirmar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay hidden mini-modal-overlay" id="loginModalOverlay">
+      <div class="modal mini-modal">
+        <header class="modal-header">
+          <h3>Login</h3>
+          <button id="closeLoginModalBtn" class="close-button" type="button">&times;</button>
+        </header>
+        <form id="loginForm" class="modal-form">
+          <label>
+            Usuário
+            <input type="text" id="loginUsername" required />
+          </label>
+          <label>
+            Senha
+            <input type="password" id="loginPassword" required />
+          </label>
+          <div class="modal-actions">
+            <button id="cancelLoginBtn" class="btn btn-secondary" type="button">Cancelar</button>
+            <button class="btn btn-primary" type="submit">Entrar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="holyart.js"></script>
+  </body>
+</html>
